@@ -1,0 +1,245 @@
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+sns.set(style="whitegrid")
+
+# -------------------------------------------------------------
+# 1. LOAD DATA
+# -------------------------------------------------------------
+df = pd.read_csv("tourism_data_enhanced.csv")
+df.columns = df.columns.str.replace(" ", "_")
+
+print("\nPreview:")
+print(df.head())
+
+# -------------------------------------------------------------
+# 2. BASIC CLEANING
+# -------------------------------------------------------------
+df = df.dropna()     # remove missing rows
+df["Visitor_Satisfaction(%)"] = df["Visitor_Satisfaction(%)"].astype(float)
+
+# -------------------------------------------------------------
+# 3. VISITOR TRENDS OVER YEARS
+# -------------------------------------------------------------
+yearly = df.groupby("Year")["Visitors"].sum()
+sns.set_style("darkgrid")
+
+plt.figure(figsize=(8,4))      #width = 8 inches, height = 4 inches
+plt.plot(yearly.index, yearly.values, marker="o")
+plt.title("Visitors Per Year")
+plt.xlabel("Year")
+plt.ylabel("Visitors")
+plt.show()
+
+# -------------------------------------------------------------
+# 4. TOP COUNTRIES BY VISITORS
+# -------------------------------------------------------------
+top_countries = df.groupby("Country")["Visitors"].sum().nlargest(10)
+sns.set_style("darkgrid")
+
+plt.figure(figsize=(10,5))
+sns.barplot(x=top_countries.index, y=top_countries.values)
+plt.title("Top 10 Countries by Visitors")
+plt.xticks(rotation=45)
+plt.ylabel("Visitors")
+plt.show()
+
+# -------------------------------------------------------------
+# 5. REVENUE PER MONTH
+# -------------------------------------------------------------
+monthly_revenue = df.groupby("Month")["Revenue(USD)"].sum()
+sns.set_style("darkgrid")
+
+plt.figure(figsize=(8,4))
+sns.lineplot(x=monthly_revenue.index, y=monthly_revenue.values, marker="o")
+plt.title("Monthly Tourism Revenue")
+plt.xlabel("Month")
+plt.ylabel("Revenue (USD)")
+plt.show()
+
+# -------------------------------------------------------------
+# 6. SEASONAL VISITOR AVERAGE
+# -------------------------------------------------------------
+season_avg = df.groupby("Season")["Visitors"].mean()
+sns.set_style("darkgrid")
+
+plt.figure(figsize=(8,4))
+sns.barplot(x=season_avg.index, y=season_avg.values)
+plt.title("Average Visitors by Season")
+plt.ylabel("Visitors")
+plt.show()
+
+#-------------------------------------------------------------
+# 7. AVG STAY OF COUNTRY
+# -------------------------------------------------------------
+avg_stay_country = df.groupby("Country")["Stay_Duration(Days)"].mean().round(0)
+sns.set_style("darkgrid")                #round=round(5.67, 0) → 6.0
+
+print("\nAverage Stay Duration per Country (Rounded):")
+print(avg_stay_country)
+
+#graph
+avg_stay_country = df.groupby("Country")["Stay_Duration(Days)"].mean().round(2)
+                                                 #round=round(5.6754, 2) → 5.67
+plt.figure(figsize=(10,5))
+avg_stay_country.plot(kind="bar", color="skyblue")
+
+plt.title("Average Stay Duration (Days) per Country")
+plt.xlabel("Country")
+plt.ylabel("Average Stay Duration (Days)")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+# -------------------------------------------------------------
+# 8. AVG SPEND BY VISITOR
+# -------------------------------------------------------------
+avg_spend_accommodation = df.groupby("Accommodation_Type")["Average_Spend(USD)"].mean().round(2)
+sns.set_style("darkgrid")
+plt.figure(figsize=(8,5))
+avg_spend_accommodation.plot(kind="bar", color="skyblue")
+
+plt.title("Average Spend per Accommodation Type")
+plt.xlabel("Accommodation Type")
+plt.ylabel("Average Spend (USD)")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(8,5))
+plt.plot(avg_spend_accommodation.index, avg_spend_accommodation.values, marker="o")
+
+plt.title("Average Spend per Accommodation Type (Line Chart)")
+plt.xlabel("Accommodation Type")
+plt.ylabel("Average Spend (USD)")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+
+
+# -------------------------------------------------------------
+# 9. MODE OF TRAVEL DISTRIBUTION
+# -------------------------------------------------------------
+
+sns.set_style("darkgrid")
+    # white, darkgrid, ticks, whitegrid
+
+plt.figure(figsize=(7,4))
+sns.countplot(data=df, x="Mode_of_Travel")
+plt.title("Mode of Travel")
+plt.show()
+
+
+
+# -------------------------------------------------------------
+# 10. REVENUE vs VISITORS (Correlation + Scatter)
+# -------------------------------------------------------------
+sns.set_style("darkgrid")
+
+plt.figure(figsize=(7,5))
+sns.scatterplot(data=df, x="Visitors", y="Revenue(USD)")
+plt.title("Visitors vs Revenue")
+plt.show()
+
+correlation = np.corrcoef(df["Visitors"], df["Revenue(USD)"])[0,1]
+print("\nCorrelation (Visitors vs Revenue):", correlation)
+
+
+
+
+# -------------------------------------------------------------
+# 11. HEATMAP FOR NUMERIC COLUMNS (FIXED)
+# -------------------------------------------------------------
+
+sns.set_style("darkgrid")
+
+numeric_df = df.select_dtypes(include=["int64", "float64"])
+
+plt.figure(figsize=(8,6))
+sns.heatmap(numeric_df.corr(), annot=True, cmap="coolwarm")
+plt.title("Correlation Heatmap")
+plt.show()
+
+
+# -------------------------------------------------------------
+#  12 .VISIT TYPE
+# -------------------------------------------------------------
+sns.set_style("darkgrid")
+
+visit_count = df["Visit_Type"].value_counts()
+print(visit_count)
+
+visit_count = df["Visit_Type"].value_counts()
+
+plt.figure(figsize=(6,6))
+plt.pie(visit_count.values, labels=visit_count.index, autopct="%1.1f%%")
+plt.title("Visit Type Distribution")
+plt.tight_layout()
+plt.show()
+
+
+# -------------------------------------------------------------
+# 13 .VISTIOR WOTH TOUR PACK
+# -------------------------------------------------------------
+sns.set_style("darkgrid")
+
+count_people = df[df["Tour_Package"] == "Yes"].shape[0]
+print("Number of people who used a tour package:", count_people)
+
+tour_pack_country = (
+    df[df["Tour_Package"] == "Yes"]
+    .groupby("Country")["Visitors"]
+    .sum()
+
+)
+
+plt.figure(figsize=(8,5))
+plt.bar(tour_pack_country.index, tour_pack_country.values)
+plt.title("Visitors Using Tour Packages (By Country)")
+plt.xlabel("Country")
+plt.ylabel("Visitors Using Tour Package")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+
+
+# -------------------------------------------------------------
+#  COUNTRY × MONTH ANALYSIS
+# -------------------------------------------------------------
+
+# Pivot table of visitors
+country_month = df.pivot_table(
+    index="Country",
+    columns="Month",
+    values="Visitors",
+    aggfunc="sum"
+)
+
+print("\nCountry × Month Visitors:")
+print(country_month)
+
+# Simple heatmap
+sns.set_style("darkgrid")
+
+plt.figure(figsize=(10,5))
+sns.heatmap(country_month, cmap="Blues")
+plt.title("Country vs Month – Visitors")
+plt.xlabel("Month")
+plt.ylabel("Country")
+plt.show()
+
+
+
+
+
+print(df['Visitors'].mean())
+print(df['Visitors'].median())
+print(df['Visitors'].mode())
+
+
+
